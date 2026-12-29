@@ -163,7 +163,11 @@ It uses the fixed text and resume lines copied word for word, with no AI. It wor
 
 **Other websites** cannot press the app's buttons: requests from another site or for another host name are refused.
 
-**To watch:** Google says that from 1 February 2027 external AI agents must use its own tools for Gmail. It does not define the term. Autonomous mode uses no AI, but check this again before that date.
+**Google's AI rule, checked 2026-12-29:** from 1 February 2027, Google's [Workspace AI Tools Addendum](https://workspace.google.com/terms/ai-tools) says a tool must use Google's MCP servers if an AI agent or model drives it, or if it systematically collects user data for a model to index, embed or query. This app reads and sends Gmail with plain code, so it seems to be outside that rule. That is my reading, because Google does not say so for personal apps.
+- Never let a model choose which emails to read or send, or give it the mailbox.
+- One place is close to the line: "Draft the email and answers with AI" sends the job's saved text, which can be the line or two copied from an alert email.
+- The Addendum also says not to keep user data after access is removed. Found jobs from alerts stay in the database after Gmail is disconnected.
+- Read it again if Google changes it.
 
 **One-click apply (2026-12-29):** the button on the application page copies the text, downloads the PDF and opens the ad in my browser. I submit it myself. I asked for submitting automatically, and it was not built: LinkedIn's agreement forbids bots and automated access, and Internshala's terms restrict automated systems, its robots.txt closes the application pages, and it can deactivate an account without a reason.
 
