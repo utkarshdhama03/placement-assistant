@@ -1,0 +1,24 @@
+{# One part of the profile page. #}
+<h2>Sending</h2>
+{% if saved == "sending" %}<p class="message" role="status">Settings saved.</p>{% endif %}
+{% if settings.stopped %}<p class="error" role="status">All sending is stopped. You can allow it again on <a href="/status">Status</a>.</p>{% endif %}
+<form method="post" action="/sending" data-part="Sending">
+  <label class="tick"><input type="radio" name="mode" value="ask"{% if not settings.auto %} checked{% endif %}> Ask me first</label>
+  <label class="tick"><input type="radio" name="mode" value="auto"{% if settings.auto %} checked{% endif %}> Autonomous, for jobs with an application email only</label>
+  <p class="hint">Autonomous mode sends only if every rule passes, at most {{ limit }} emails a day, and each one waits 15 minutes on Status so you can cancel it. It uses a fixed text and no AI. It works only while the app is running.</p>
+  <label class="tick"><input type="checkbox" name="test" value="yes"{% if settings.test %} checked{% endif %}> Test mode: every email goes only to my own address</label>
+  <p class="hint">If you turn test mode off while autonomous mode is on, jobs that were already tested are queued again for their real recipients.</p>
+  {% if not settings.test %}<p class="flag">Test mode is off. Emails go to real recipients.</p>{% endif %}
+  <button>Save settings</button>
+</form>
+<h3>Permission to send</h3>
+{% if can_send %}
+<p>Given. It can send email from your Gmail address.</p>
+<form method="post" action="/sending/disconnect"><button class="danger">Remove permission to send</button></form>
+<p class="hint">This deletes the permission from this laptop. Reading job alerts goes on. To cancel it at Google as well, disconnect Gmail above, which ends both.</p>
+{% elif gmail_connected %}
+<p>Not given yet. Google asks for it separately from reading.</p>
+<form method="post" action="/sending/connect"><button>Give permission to send</button></form>
+{% else %}
+<p>First connect Gmail for reading, above, so the app knows your own address.</p>
+{% endif %}

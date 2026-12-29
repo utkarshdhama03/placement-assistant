@@ -1,0 +1,11 @@
+{# Small line drawings, made for this app. #}
+{% macro icon(name) %}
+{% if name == "mark" %}<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-10 10h5a5 5 0 0 1 10 0h5A10 10 0 0 0 12 2Z"/><rect x="2" y="14.5" width="5" height="7.5" rx="2.5"/><circle cx="19.5" cy="17" r="2.5"/><circle cx="12" cy="12.5" r="2.6"/></svg>
+{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == "switch" %}<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor"/>
+{%- elif name == "menu" %}<path d="M4 8h16M4 16h16"/>
+{%- elif name == "laptop" %}<rect x="4.5" y="5" width="15" height="10.5" rx="1.5"/><path d="M2.5 19h19"/>
+{%- elif name == "clock" %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>
+{%- elif name == "shield" %}<path d="M4.5 4.5h15V12c0 4.500-3.500 7-7.500 8.500C8 19 4.500 16.500 4.500 12Z"/>
+{%- endif %}</svg>{% endif %}
+{% endmacro %}

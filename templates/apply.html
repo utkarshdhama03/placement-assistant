@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% from "links.html" import site, source_links %}
+{% from "eligibility.html" import show_eligibility %}
+{% macro area(name, label, hint, value, rows) %}
+<label for="{{ name }}">{{ label }}</label>
+<div class="hint" id="{{ name }}-hint">{{ hint }}</div>
+<textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}" aria-describedby="{{ name }}-hint">
+{{ value }}</textarea>
+{% endmacro %}
+{% macro copy(id, label) %}<button type="button" class="copy quiet" data-copy="{{ id }}">Copy {{ label }}</button>{% endmacro %}
+{% block title %}Apply to {{ opportunity.company }}{% endblock %}
+{% block content %}
+<h1>Application: {{ opportunity.role }} at {{ opportunity.company }}</h1>
+{% if problem %}<p class="error" role="alert">{{ problem }}</p>{% endif %}
+{% if message %}<p class="message" role="status">{{ message }}</p>{% endif %}
+<p><a href="/opportunities/{{ opportunity.id }}">Back to the job</a></p>
+{% if partial %}<p class="flag">Only a short alert text is saved for this job, so the resume could not be matched to the full description. Add the full text with "Add a revised notice" on the job's page, then start again here.</p>{% endif %}
+{{ show_eligibility(result) }}
+
+
+{% if no_name %}
+<section class="card gap" id="name">
+<h2>First, add your name</h2>
+{% if from_pdf.name and from_pdf.contact %}
+<p>You cannot apply yet, because your name and contact details are not saved. These are in your resume PDF. Are they right?</p>
+<pre>{{ from_pdf.name }}
+{{ from_pdf.contact | join("\n") }}</pre>
+<div class="inline">
+<form method="post" action="/opportunities/{{ opportunity.id }}/apply/contact">
+  <input type="hidden" name="name" value="{{ from_pdf.name }}">
+  <textarea name="contact" hidden>{{ from_pdf.contact | join("\n") }}</textarea>
+  <button>Yes, use these</button>
+</form><a class="button quiet" href="/profile#resume">Change them</a></div>
+{% else %}
+<p>You cannot apply yet, because your name or contact details are not saved.</p>
+<a class="button" href="/profile#resume">Add them on Profile</a>
+{% endif %}
+</section>
+{% else %}
+<p><a class="button" href="#go">Go to Apply</a></p>
+{% endif %}
+
+<div class="split even gap">
+<div><h2>1. Edit</h2>
+<div class="card">
+<form method="post" action="/opportunities/{{ opportunity.id }}/apply">
+  <h3>Resume</h3>
+  <p class="hint">Lines were chosen from your master resume, best match first. Move, shorten or delete lines. Anything your master resume does not say is refused.</p>
+  {{ area("summary", "Summary", "Leave blank to leave it out.", draft.content.summary, 5) }}
+  {{ area("education", "Education", "One item on each line, exactly as in your master resume.", draft.content.education | join("\n"), 4) }}
+  <label class="tick"><input type="checkbox" name="show_cgpa" value="yes"{% if draft.content.show_cgpa %} checked{% endif %}> Show my CGPA</label>
+  {{ area("skills", "Skills", "Separate with commas. The first ones are read first.", draft.content.skills | join(", "), 4) }}
+  {{ area("projects", "Projects", "A heading line, then its points, each starting with a dash.", projects, 14) }}
+  {{ area("certifications", "Certifications", "One item on each line.", draft.content.certifications | join("\n"), 3) }}
+  {% if unused %}<details><summary>In your master resume but not used here</summary><pre>{{ unused | join("\n") }}</pre></details>{% endif %}
+  <h3>Email or cover note</h3>
+  <label for="recipient">Send to</label>
+  <div class="hint" id="recipient-hint">{% if draft.recipient %}Check this address against the notice.{% else %}The notice names no clear address to apply to. Leave this blank if you apply on a website.{% endif %}</div>
+  <input id="recipient" name="recipient" type="text" value="{{ draft.recipient }}" aria-describedby="recipient-hint">
+  <label for="subject">Subject</label>
+  <input id="subject" name="subject" type="text" value="{{ draft.subject }}">
+  {{ area("body", "Text", "", draft.body, 16) }}
+  <h3>Questions</h3>
+  {{ area("questions", "Questions they ask", "One on each line. Paste them here and save. Simple facts such as CGPA are filled in from your profile.", draft.questions | join("\n"), 3) }}
+  {% for question in draft.questions %}
+  <input type="hidden" name="old_question" value="{{ question }}">
+  <label for="answer-{{ loop.index }}">{{ question }}</label>
+  <textarea id="answer-{{ loop.index }}" name="answer" rows="3">{{ draft.answers[loop.index0] }}</textarea>
+  {% endfor %}
+  <button>Save and check</button>
+</form>
+<div class="inline" style="margin:24px 0 16px">
+  <form method="post" action="/opportunities/{{ opportunity.id }}/apply/draft"><button class="quiet">Draft the email and answers with AI</button></form>
+  <form method="post" action="/opportunities/{{ opportunity.id }}/apply/reset"><button class="danger">Start again</button></form>
+</div>
+<p class="hint">Save your edits first. The AI button replaces the email text and fills only empty answers. {% if provider == "groq" %}It sends Groq the notice, your questions, and the summary, skills and projects above. Your name, contact details, links, education and marks are not sent.{% else %}Everything stays on this laptop.{% endif %}</p>
+
+</div></div>
+<div class="stay"><h2 id="ready">2. Check and use</h2>
+<div class="card">
+<p class="hint">This shows what you last saved.</p>
+{% if review.must_fix %}<p class="error">Fix these first:</p><ul>{% for item in review.must_fix %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+{% if notes %}<div class="flag">Check these yourself:<ul>{% for item in notes %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
+{% if not review.must_fix and not notes %}<p class="message">Every number, skill, name and link was found in your resume, your profile or the notice. The check cannot judge meaning, so read it once more.</p>{% endif %}
+{% if review.pdf %}<p><a href="/opportunities/{{ opportunity.id }}/apply/resume.pdf" target="_blank">Open the resume PDF</a></p>{% endif %}
+<p>Subject: <span id="copy-subject">{{ draft.subject }}</span></p>
+<pre id="copy-body">{{ draft.body }}</pre>
+<div class="inline">{{ copy("copy-subject", "subject") }}{{ copy("copy-body", "text") }}</div>
+{% for question in draft.questions %}
+<h3>{{ question }}</h3>
+<pre id="copy-{{ loop.index }}">{{ draft.answers[loop.index0] or "Not answered yet." }}</pre>
+{{ copy("copy-" ~ loop.index, "answer") }}
+{% endfor %}
+
+{% if draft.recipient %}
+<h3>Send by email</h3>
+{% if draft.questions %}<p class="flag">The answers are not part of the email. Copy them into the text if they should be.</p>{% endif %}
+{% if settings.stopped %}<p class="flag">All sending is stopped. You can allow it on the <a href="/status">Status</a> page.</p>
+{% elif not can_send %}<p class="flag">Permission to send is not given yet. Give it on the <a href="/profile#sending">Profile</a> page.</p>
+{% elif not review.must_fix %}
+<form method="post" action="/opportunities/{{ opportunity.id }}/apply/send">
+  <input type="hidden" name="seen" value="{{ draft.key() }}"><input type="hidden" name="count" value="{{ count }}">
+  <input type="hidden" name="mode" value="{{ 'test' if settings.test else 'real' }}">
+  {% if settings.test %}<p class="message">Test mode is on. This email goes only to you, not to {{ draft.recipient }}.</p>{% endif %}
+  {% if notes %}<label class="tick"><input type="checkbox" name="checked" value="yes"> I checked the points above and they are right</label>{% endif %}
+  <button>{% if settings.test %}Approve and send a test to myself{% else %}Approve and send to {{ draft.recipient }}{% endif %}</button>
+</form>
+{% endif %}
+{% endif %}
+{% if log %}<h3>Earlier</h3><ul>{% for entry in log %}<li><a href="/sending/{{ entry.id }}">{{ entry.created_at.strftime("%Y-%m-%d %H:%M") }}</a>: {{ entry.status | replace("by_me", "applied by you") }}{% if entry.test %} (test){% endif %}</li>{% endfor %}</ul>{% endif %}
+</div></div>
+</div>
+<section class="card gap" id="go">
+<h2>3. Apply</h2>
+{% if review.must_fix or not review.pdf %}<p class="flag">The Apply button appears here after you {% if no_name %}<a href="#name">add your name and contact details</a>{% else %}fix the points under <a href="#ready">Check and use</a>{% endif %}.</p>
+{% elif links %}
+<p>The app does not submit on websites. This button gets everything ready, and you finish on the site.{% if notes %} There are <a href="#ready">points to check</a> first.{% endif %}</p>
+<div class="inline">{% for source, url in links %}<a class="button" href="{{ url }}" target="_blank" rel="noopener noreferrer" data-apply="copy-body" data-pdf="/opportunities/{{ opportunity.id }}/apply/resume.pdf">Copy text, get PDF and open {{ site(source) }}</a>{% endfor %}</div>
+<p class="hint" role="status" data-applied></p>
+<ol><li>On the site, sign in and press its own apply button.</li><li>Paste your text with Ctrl+V where it asks for a cover letter or message.</li><li>Attach the PDF from Downloads if it asks for a resume, and answer any questions.</li><li>Press submit there, then come back and press I applied.</li></ol>
+{% else %}<p>No link was saved for this job. Look in the notice.</p>{% endif %}
+{% if not no_name %}<form method="post" action="/opportunities/{{ opportunity.id }}/apply/done" class="inline">
+  <input type="hidden" name="seen" value="{{ draft.key() }}"><input type="hidden" name="count" value="{{ count }}">
+  <button class="quiet">I applied</button><span class="hint">Press this after you submit. The stage moves to Applied, and a copy is kept.</span>
+</form>{% endif %}
+</section>
+<script>
+  // Copy first: the browser refuses it once the new tab has the focus.
+  document.querySelectorAll("[data-apply]").forEach(link => link.addEventListener("click", async event => {
+    event.preventDefault();
+    let copied = "Your text is copied";
+    try { await navigator.clipboard.writeText(document.getElementById(link.dataset.apply).textContent); }
+    catch { copied = "Your text could not be copied, so copy it below"; }
+    window.open(link.href, "_blank", "noopener,noreferrer");
+    const file = document.createElement("a");
+    file.href = link.dataset.pdf; file.download = ""; file.click();
+    document.querySelector("[data-applied]").textContent = `${copied}, and your resume PDF is in Downloads.`;
+  }));
+  document.querySelectorAll(".copy").forEach(button => button.addEventListener("click", async () => {
+    const label = button.textContent;
+    try { await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent); button.textContent = "Copied"; }
+    catch { button.textContent = "Could not copy. Select the text instead."; }
+    setTimeout(() => button.textContent = label, 2000);
+  }));
+</script>
+{% endblock %}

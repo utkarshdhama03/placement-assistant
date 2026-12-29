@@ -1,0 +1,21 @@
+{# One part of the profile page. #}
+{% from "fields.html" import field %}
+{% macro box(name, label) %}
+<label class="tick"><input type="checkbox" name="{{ name }}" value="yes"{% if values[name] == "yes" %} checked{% endif %}> {{ label }}</label>
+{% endmacro %}
+{% if saved == "search" %}<p class="message">Settings saved. They apply from the next search. <a href="/">Go to the jobs</a>.</p>{% endif %}
+{% if errors %}<p class="error">Not saved. Fix the fields marked below.</p>{% endif %}
+<form method="post" action="/search-settings#search" data-part="Search settings">
+  {{ field("roles", "Roles", values, errors, required=true, hint="Separate with commas. A job fits if its title has one of these. A software job also fits if its description does.") }}
+  {{ box("internships_only", "Only internships") }}
+  {{ field("locations", "Locations", values, errors, required=true, hint="Separate with commas. India means anywhere in India.") }}
+  {{ box("remote", "Include remote jobs") }}
+  {{ field("min_monthly_pay", "Minimum pay, in rupees a month", values, errors, hint="Leave blank for any. Jobs that do not state their pay in rupees are still shown.") }}
+  {{ field("exclude", "Words to exclude", values, errors, hint="Separate with commas. Jobs with one of these in the title are left out.") }}
+  <label for="boards">Company job boards</label>
+  <div class="hint" id="boards-hint">One on each line, as Company, address. Greenhouse, Lever and Ashby boards work. A new board is checked when you save.</div>
+  <textarea id="boards" name="boards" rows="12" aria-describedby="boards-hint"{% if errors.get("boards") %} aria-invalid="true"{% endif %}>
+{{ values.boards }}</textarea>
+  {% if errors.get("boards") %}<div class="error">{{ errors.boards }}</div>{% endif %}
+  <button>Save settings</button>
+</form>

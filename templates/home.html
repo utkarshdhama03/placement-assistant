@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "links.html" import found_on %}
+{% block title %}Home{% endblock %}
+{% block head %}{% if searching %}<meta http-equiv="refresh" content="4;url=/">{% endif %}{% endblock %}
+{% block content %}
+<div class="hero">
+  <div>
+    <h1>One place to apply,<br>from every job board</h1>
+    <p class="lead">Placement Assistant finds internships, checks each one against your profile with plain rules, and prepares the resume and email. You decide what is sent.</p>
+  </div>
+  <div class="actions">{% if not searching %}<form method="post" action="/found/search"><button>Search now</button></form>{% endif %}</div>
+</div>
+
+<div class="sky">
+  <div class="window">
+    <div class="side">
+      {{ icon("mark") }}
+      <span class="here">Home <b class="num">{{ total }}</b></span>
+      <a href="/profile">Profile</a>
+      <a href="/status">Status <b class="num">{{ saved_count }}</b></a>
+    </div>
+    <div class="screen">
+      <div class="bar"><b>Best matches for you</b>{% if rows %}<a class="button quiet" href="#jobs">See all {{ total }}</a>{% endif %}</div>
+      <div class="inside">
+        {% if rows %}
+        <table class="rows">
+          <thead><tr><th>Role</th><th>Company</th><th>Place</th><th>Found on</th><th>Eligibility</th></tr></thead>
+          <tbody>
+            {% for points, item, result, matched, missing in rows[:8] %}
+            <tr>
+              <td><a href="#job-{{ item.id }}">{{ item.job.title }}</a></td>
+              <td>{{ item.job.company }}</td>
+              <td>{{ item.job.location or ("Remote" if item.job.remote else "Not stated") }}</td>
+              <td>{{ found_on(item.links) }}</td>
+              <td>{% if result %}<span class="status status-{{ result[0].value | replace(" ", "-") }}">{{ result[0].value | capitalize }}</span>{% else %}<a href="/profile">Add your profile</a>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty"><p>{% if searching %}Searching now.{% else %}No jobs to show yet. Press Search now.{% endif %}</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<section id="jobs">
+<h2>Jobs for you</h2>
+{% include "jobs.html" %}
+</section>
+
+<section class="block">
+  <h2>Find jobs <sup class="num on">01</sup><span class="second">Check that you fit <sup class="num">02</sup></span><span class="second">Prepare and apply <sup class="num">03</sup></span></h2>
+  <div class="three">
+    <div>
+      <div class="show" aria-hidden="true"><div class="dots"><i>In</i><i class="on">Li</i><i>Nk</i><i>Gh</i><i>Lv</i><i>As</i><i>Pdf</i><i>Txt</i></div></div>
+      <span class="num on">01</span><h3>Find</h3>
+      <p>Reads {{ boards }} company job boards, and the alert emails LinkedIn, Internshala and Naukri send you.</p>
+    </div>
+    <div>
+      <div class="show" aria-hidden="true"><div class="chips"><div>CGPA<span class="yes">Pass</span></div><div>Branch<span class="yes">Pass</span></div><div>Backlogs<span class="maybe">Check</span></div></div></div>
+      <span class="num">02</span><h3>Check</h3>
+      <p>Plain rules compare the notice with your profile and show every reason. AI never decides whether you are eligible.</p>
+    </div>
+    <div>
+      <div class="show" aria-hidden="true"><div class="chips"><div>Resume, one page<span class="pill">PDF</span></div><div>Email<span class="pill">Draft</span></div><div>Send<span class="pill">You decide</span></div></div></div>
+      <span class="num">03</span><h3>Apply</h3>
+      <p>Picks the best lines of your resume for each job and writes a short email. Numbers and names are checked against your resume.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="hero"><h2>Private by design.<span class="second">Careful by default.</span></h2><a href="/profile#sending">Sending settings</a></div>
+  <div class="three">
+    <div><span class="tile">{{ icon("laptop") }}</span><h3>On this laptop</h3><p>Your database, resume and keys stay in the project folder. Notice text goes to {{ "Groq" if provider == "groq" else "a model on this laptop" }} to be read, without phone numbers.</p></div>
+    <div><span class="tile">{{ icon("clock") }}</span><h3>Sending {% if sending.stopped %}<span class="pill">Stopped</span>{% elif sending.test %}<span class="pill">Test mode</span>{% else %}<span class="pill">Live</span>{% endif %}</h3><p>{% if sending.auto %}Autonomous mode is on. Each email waits 15 minutes, so you can cancel it.{% else %}Nothing is sent until you approve it.{% endif %}{% if sending.test %} Emails go only to your own address.{% endif %}</p></div>
+    <div><span class="tile">{{ icon("shield") }}</span><h3>No website bots</h3><p>Nothing is ever submitted on LinkedIn, Internshala, Naukri or X. The app gives you the text, the PDF and the link.</p></div>
+  </div>
+</section>
+
+<section class="block split">
+  <header><h2>What we have built<span class="second">Part by part</span></h2>
+  <p class="lead">Placement Assistant takes you from a job post to a ready application. Here is what each part does.</p></header>
+  <div class="built">
+    <article><span class="num">01</span><div><h3>Finding jobs</h3><p>The app reads {{ boards }} company job boards and the job alert emails that LinkedIn, Internshala and Naukri send to your Gmail. It searches when you press Search now, and once a day while it is running.</p><ul><li>Jobs that do not fit your roles, places or internship setting are left out.</li><li>The same job from two places is shown once, and repeat posts are marked.</li><li>AI and machine learning roles come first, then the best and newest matches.</li></ul></div></article>
+    <article><span class="num">02</span><div><h3>Checking that you fit</h3><p>Plain rules compare each job with your CGPA, branch, graduation year, backlogs, and class 10 and 12 marks. AI never decides whether you are eligible.</p><ul><li>The answer is eligible, not eligible or unclear, always with the reasons.</li><li>A rule the notice does not mention is only a note. It never counts against you.</li><li>Your skills are compared with the job, so you see what matches and what is missing.</li></ul></div></article>
+    <article><span class="num">03</span><div><h3>Reading notices</h3><p>An AI model picks out details such as the CGPA, branches, deadline and pay from the text of a notice, and shows the words it took each one from.</p><ul><li>Anything doubtful is marked for you to check.</li><li>A revised notice is saved as a new version, and the app shows what changed.</li><li>Phone numbers are removed before any text is sent to the model.</li></ul></div></article>
+    <article><span class="num">04</span><div><h3>Preparing your application</h3><p>For each job, the app makes a one-page resume PDF from the most relevant parts of your own resume, and writes a short email.</p><ul><li>You can edit every line before you use it.</li><li>New numbers, skills, names and links that are not in your resume, your profile or the notice are pointed out or refused.</li><li>For jobs on a website, it gives you the text, the PDF and the link. You submit it yourself.</li></ul></div></article>
+    <article><span class="num">05</span><div><h3>Sending safely</h3><p>Ask me first sends nothing until you approve it. Autonomous mode is optional, and works only for jobs that give an application email.</p><ul><li>Test mode sends every email to your own address instead of the company's.</li><li>Autonomous emails wait 15 minutes, at most {{ limit }} go out a day, and jobs that ask for money or ID documents are stopped.</li><li>One button on Status stops everything.</li></ul></div></article>
+    <article><span class="num">06</span><div><h3>Keeping track</h3><p>Status shows every job you saved, from Saved to Offer, with the next deadline and a copy of each application.</p><ul><li>Everything is stored on this laptop, for you alone.</li><li>More than 800 automatic tests check the app when it is changed.</li></ul></div></article>
+    <article><span class="num on">!</span><div><h3>Still to do</h3><ul><li>Sending through Gmail is built, but it has not been tried with a real email yet.</li><li>LinkedIn and Internshala emails carry only a line or two about each job, so most of those stay unclear until you read the full post.</li></ul></div></article>
+  </div>
+</section>
+{% endblock %}

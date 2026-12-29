@@ -1,0 +1,37 @@
+{% from "icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block head %}{% endblock %}
+  <title>{% block title %}{% endblock %} - Placement Assistant</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/page.js"></script>
+</head>
+<body>
+  {% set here = request.url.path %}
+  <div class="wrap top">
+    <a class="brand" href="/">{{ icon("mark") }}placement assistant</a>
+    <nav id="menu" aria-label="Pages">
+      {% for url, name, current in [("/", "Home", here == "/" or here.startswith("/found")), ("/profile", "Profile", here.startswith(("/profile", "/resume", "/search-settings"))), ("/status", "Status", here.startswith(("/status", "/sending", "/opportunities")))] %}
+      <a href="{{ url }}"{% if current %} aria-current="page"{% endif %}>{{ name }}</a>
+      {% endfor %}
+      <button type="button" class="icon" data-switch aria-label="Switch between light and dark" title="Light or dark">{{ icon("switch") }}</button>
+    </nav>
+    <button type="button" class="icon menu" data-menu aria-label="Menu" aria-expanded="false" aria-controls="menu">{{ icon("menu") }}</button>
+  </div>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <div class="foot">
+      <div class="maker"><span class="badge">{{ icon("mark") }}</span><p><b>Placement Assistant</b><br>Runs on this laptop<br>For one person: you</p></div>
+      <div><b>Home</b><a href="/#jobs">Jobs for you</a></div>
+      <div><b>Profile</b><a href="/profile#details">Details</a><a href="/profile#resume">Resume</a><a href="/profile#alerts">Job alert emails</a><a href="/profile#sending">Sending settings</a></div>
+      <div><b>Status</b><a href="/status">My applications</a><a href="/status#emails">Emails</a></div>
+    </div>
+    <div class="word" aria-hidden="true">placement</div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "fields.html" import field %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="hero"><div><h1>Profile</h1>
+<p class="lead">Your details, your resume and your settings. Each part has its own save button.</p></div></div>
+<div class="split even">
+<div>
+<section class="card" id="details">
+<h2>Details</h2>
+<p class="hint">The rules compare every notice with these values.</p>
+{% with values = details, errors = details_errors %}
+{% if saved == "details" %}<p class="message">Profile saved.</p>{% endif %}
+{% if errors %}<p class="error">Not saved. Fix the fields marked below.</p>{% endif %}
+<form method="post" action="/profile" data-part="Details">
+  {{ field("cgpa", "CGPA", values, errors, required=true) }}
+  {{ field("branches", "Names for my branch", values, errors, required=true,
+           hint="Separate with commas, such as CSE, Computer Science. Any one of them can match a notice.") }}
+  {{ field("graduation_year", "Graduation year", values, errors, required=true) }}
+  {{ field("active_backlogs", "Active backlogs", values, errors, required=true, hint="Enter 0 if you have none.") }}
+  {{ field("class_10", "Class 10 percentage", values, errors, hint="Leave blank if you do not have it. Notices that ask for it will then say unclear.") }}
+  {{ field("class_12", "Class 12 percentage", values, errors, hint="Leave blank if you do not have it.") }}
+  <button>Save profile</button>
+</form>
+{% endwith %}
+</section>
+{% if show_search %}
+<section class="card" id="search">
+<h2>Search settings</h2>
+{% with values = search, errors = search_errors %}
+{% include "settings.html" %}
+{% endwith %}
+</section>
+{% endif %}
+<section class="card" id="alerts">
+{% include "gmail.html" %}
+</section>
+<section class="card" id="sending">
+{% include "sending.html" %}
+</section>
+</div>
+<section class="card" id="resume">
+<h2>Resume</h2>
+<p class="hint">Every tailored resume is made only from what you save here.</p>
+{% with values = resume %}
+{% include "resume.html" %}
+{% endwith %}
+</section>
+</div>
+{% endblock %}

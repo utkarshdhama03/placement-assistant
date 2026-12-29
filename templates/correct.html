@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "fields.html" import checked_box, notice_fields %}
+{% block title %}Correct {{ opportunity.company }}{% endblock %}
+{% block content %}
+<div class="split">
+<header><h1>Correct version {{ saved.version }} of {{ opportunity.company }}: {{ opportunity.role }}</h1></header>
+<div>
+<p>This changes the saved version and does not keep the old values. Use it only for your own mistakes. If the company sent a revised notice, <a href="/opportunities/{{ opportunity.id }}#revise">add a new version</a> instead.</p>
+<p>The company and role are <a href="/opportunities/{{ opportunity.id }}/edit">edited separately</a>.</p>
+{% if errors %}<p class="error">Not saved. Fix the fields marked below.</p>{% endif %}
+<form method="post" action="/opportunities/{{ opportunity.id }}/versions/{{ saved.version }}/correct">
+  {{ notice_fields(values, errors, notes) }}
+  {% if saved.can_be_measured %}{{ checked_box(checked) }}{% endif %}
+  <button>Save correction</button>
+</form>
+<p><a href="/opportunities/{{ opportunity.id }}">Cancel</a></p>
+</div>
+</div>
+{% endblock %}

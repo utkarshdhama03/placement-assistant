@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "eligibility.html" import show_eligibility %}
+{% from "links.html" import found_on %}
+{% block title %}Status{% endblock %}
+{% set names = {"sent": "Sent", "sending": "Sending", "unknown": "Not certain", "failed": "Not sent", "cancelled": "Cancelled", "stopped": "Not sent", "blocked": "Not sent", "by_me": "Applied by you", "ready": "Approved"} %}
+{% block head %}{% if held %}<meta http-equiv="refresh" content="30">{% endif %}{% endblock %}
+{% block content %}
+<div class="hero">
+<div><h1>Status</h1><p class="lead">Every job you saved or applied for, what is due next, and every email.</p></div>
+<div class="actions">{% if settings.stopped %}<form method="post" action="/sending/allow"><button>Allow sending again</button></form>
+{% else %}<form method="post" action="/sending/stop"><button class="danger">Stop all sending now</button></form>
+<p class="hint">This also stops every email that is waiting.</p>{% endif %}</div>
+</div>
+{% if settings.stopped %}<p class="error" role="status">All sending is stopped.</p>{% endif %}
+
+{% if not has_profile %}<p class="message"><a href="/profile">Add your profile</a> to see whether you are eligible.</p>{% endif %}
+<div class="screen">
+      <div class="bar">
+        <b>My applications</b>
+        <form method="get" action="/status" class="inline">
+          <label for="cgpa" class="hint">Show</label>
+          <select id="cgpa" name="cgpa" data-send>
+            <option value="">All notices</option>
+            <option value="not-mentioned" {% if only_unmentioned %}selected{% endif %}>CGPA not mentioned</option>
+          </select>
+        </form>
+      </div>
+      <div class="inside">
+        {% if rows %}
+        <table class="rows">
+          <thead>
+            <tr><th>Deadline</th><th>Company</th><th>Role</th><th>Found on</th><th>Eligibility</th><th>Stage</th><th>Next step</th></tr>
+          </thead>
+          <tbody>
+            {% for opportunity, result, links in rows %}
+            <tr>
+              <td class="date">{{ opportunity.latest.deadline or "Not mentioned" }}
+                {% for flag in opportunity.latest.criteria.flags if flag.field == "deadline" %}<div class="flag">Check: {{ flag.message }}</div>{% endfor %}
+              </td>
+              <td><a href="/opportunities/{{ opportunity.id }}">{{ opportunity.company }}</a></td>
+              <td>{{ opportunity.role }}</td>
+              <td>{{ found_on(links) }}</td>
+              <td>{{ show_eligibility(result) }}</td>
+              <td><span class="pill">{{ opportunity.stage.value }}</span></td>
+              <td>{% if opportunity.stage.value == "Saved" %}<a class="button" href="/opportunities/{{ opportunity.id }}/apply">Apply</a>{% else %}<a class="button quiet" href="/opportunities/{{ opportunity.id }}">Open</a>{% endif %}
+                <a class="remove" href="/opportunities/{{ opportunity.id }}/delete" aria-label="Remove {{ opportunity.role }} at {{ opportunity.company }}">Remove</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% elif only_unmentioned %}
+        <div class="empty"><p>No notices match this filter.</p></div>
+        {% else %}
+        <div class="empty"><p>Nothing here yet. Save a job, or prepare an application, and it appears here.</p><a class="button" href="/#jobs">See the jobs</a></div>
+        {% endif %}
+      </div>
+</div>
+
+<section class="block stages">
+  <div>
+    <h2>Every application.<span class="second">Stage by stage.</span></h2>
+    <ol>{% for stage, count in stages %}<li{% if count %} class="on"{% endif %}>{{ stage }}<span class="num">{{ "%02d" | format(count) }}</span></li>{% endfor %}</ol>
+  </div>
+  <div class="card answer">
+    <div class="talk"><span class="face">Y</span><b>You</b><p>What is due next?</p></div>
+    <div class="talk"><span class="face app">{{ icon("mark") }}</span><b>Placement Assistant</b>
+      {% if next %}
+      <p>{{ next.role }} at <a href="/opportunities/{{ next.id }}">{{ next.company }}</a>. The deadline is {{ next.latest.deadline.strftime("%d %B %Y") }}.</p>
+      <p class="act"><span>Prepare this application</span><a class="button quiet" href="/opportunities/{{ next.id }}">See notice</a><a class="button" href="/opportunities/{{ next.id }}/apply">Prepare</a></p>
+      {% else %}
+      <p>No saved job has a deadline ahead. {{ found_count }} found {{ "job is" if found_count == 1 else "jobs are" }} waiting for you to look at.</p>
+      <p class="act"><span>Choose one to save</span><a class="button" href="/#jobs">See the jobs</a></p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="block" id="emails">
+<p>{% if settings.auto %}Autonomous mode is on.{% else %}Nothing is sent until you approve it.{% endif %} {% if settings.test %}Test mode is on, so emails go only to you.{% else %}Test mode is off, so emails go to real recipients.{% endif %} <a href="/profile#sending">Sending settings</a></p>
+<h2>Waiting</h2>
+{% for entry in held %}
+<section class="job">
+  <h3>{{ entry.role }} at {{ entry.company }}</h3>
+  <p>{% if entry.test %}Test, to yourself instead of {{ entry.recipient }}{% else %}To {{ entry.recipient }}{% endif %}. Goes after {{ entry.due_at.strftime("%H:%M") }}. <a href="/sending/{{ entry.id }}">Read it</a></p>
+  <form method="post" action="/sending/{{ entry.id }}/cancel"><button class="danger">Cancel</button></form>
+</section>
+{% else %}<p>Nothing is waiting.</p>{% endfor %}
+
+<h2>Log</h2>
+<p class="hint">Emails today: {{ today }}, counting tests and waiting ones.</p>
+{% if entries %}
+<div class="scroll"><table class="rows">
+  <thead><tr><th>When</th><th>Job</th><th>Result</th><th>To, or why not</th></tr></thead>
+  <tbody>{% for entry in entries %}<tr>
+    <td>{{ (entry.finished_at or entry.created_at).strftime("%Y-%m-%d %H:%M") }}</td>
+    <td>{% if entry.has_copy %}<a href="/sending/{{ entry.id }}">{{ entry.role }} at {{ entry.company }}</a>{% else %}{{ entry.role }} at {{ entry.company }}{% endif %}</td>
+    <td>{{ names.get(entry.status, entry.status) }}{% if entry.test %} (test){% endif %}{% if entry.auto %}, autonomous{% endif %}</td>
+    <td>{{ entry.reason or entry.recipient }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p>Nothing has been sent.</p>{% endif %}
+</section>
+
+{% endblock %}

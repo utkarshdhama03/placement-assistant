@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Remove {{ opportunity.company }}{% endblock %}
+{% block content %}
+<div class="split">
+<header><h1>Remove {{ opportunity.role }} at {{ opportunity.company }}?</h1></header>
+<div>
+<form method="post" action="/opportunities/{{ opportunity.id }}/delete">
+{% if links %}
+<div class="card">
+  <h3>From Status only</h3>
+  <p>The job goes back to Home, where you can save it again.</p>
+  <button name="where" value="status">Remove from Status</button>
+</div>
+<div class="card">
+  <h3>From Status and Home</h3>
+  <p>The job is gone from both, and later searches will not bring this post back.</p>
+  <button class="danger" name="where" value="both">Remove from both</button>
+</div>
+{% else %}
+<button class="danger">Remove</button>
+{% endif %}
+</form>
+<p class="hint"><br>{{ 'Either way, its' if links else 'Its' }} notice, your prepared application and its stage history are deleted. You cannot undo that. The log of emails and applications stays.</p>
+<p><br><a href="/status">Keep it</a></p>
+</div>
+</div>
+{% endblock %}

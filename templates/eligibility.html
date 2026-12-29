@@ -1,0 +1,15 @@
+{# Overall status, then the reason for every rule. #}
+{% macro show_eligibility(result) %}
+{% if result is none %}
+<span class="hint">Needs your profile</span>
+{% else %}
+{% set status, checks = result %}
+<span class="status status-{{ status.value | replace(' ', '-') }}">{{ status.value }}</span>
+{% set notes = checks | selectattr("status.value", "equalto", "not mentioned") | list %}
+<ul>
+  {% for check in checks if check not in notes %}<li>{{ check.reason }} ({{ check.status.value }})</li>
+  {% endfor %}
+</ul>
+{% if notes %}<div class="hint">Not mentioned in the notice: {{ notes | map(attribute="rule") | join(", ") }}</div>{% endif %}
+{% endif %}
+{% endmacro %}

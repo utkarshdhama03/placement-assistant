@@ -1,0 +1,17 @@
+{# Where a job is listed. Adzuna's terms ask for its name, linked, at least 116 x 23 pixels. #}
+{% macro source_links(links) %}
+{% for source, url in links %}
+<p>{% if source == "adzuna" %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">Open the job</a>, from <a class="adzuna" href="https://www.adzuna.in" target="_blank" rel="noopener">Jobs by Adzuna</a>
+{% elif source.startswith("gmail:") %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">Open the job on {{ {"linkedin": "LinkedIn", "internshala": "Internshala", "naukri": "Naukri"}[source.split(":")[1]] }}</a>, from a job alert email
+{% else %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">Open the job on the company's {{ source.split(":")[0] | capitalize }} board</a>{% endif %}</p>
+{% endfor %}
+{% endmacro %}
+
+{# The name of the site a job was found on. #}
+{% macro site(source) %}{{ {"linkedin": "LinkedIn", "internshala": "Internshala", "naukri": "Naukri"}[source.split(":")[1]] if source.startswith("gmail:") else source.split(":")[0] | capitalize }}{% endmacro %}
+
+{# The same for a table: only the site's name, linked to the ad. #}
+{% macro found_on(links) %}
+{% for source, url in links %}<div><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ site(source) }}</a>{% if ":" in source and not source.startswith("gmail:") %} <span class="hint">company board</span>{% endif %}</div>
+{% else %}<span class="hint">Added by you</span>{% endfor %}
+{% endmacro %}

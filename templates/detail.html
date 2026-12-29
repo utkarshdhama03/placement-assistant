@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "fields.html" import extract_form, extraction_messages, notice_fields %}
+{% from "eligibility.html" import show_eligibility %}
+
+{# A flag, with a button to resolve it if it belongs to the latest version. #}
+{% macro show_flag(flag, text, can_resolve) %}
+{% if can_resolve %}
+<form method="post" action="/opportunities/{{ opportunity.id }}/flags/{{ flag.id }}/resolve" class="flag inline">
+  <span>{{ text }}: {{ flag.message }}</span>
+  <button class="quiet">I have checked this</button>
+</form>
+{% else %}
+<div class="flag">{{ text }}: {{ flag.message }}</div>
+{% endif %}
+{% endmacro %}
+
+{# A field that does not decide eligibility, with its flags beside it. #}
+{% macro show_plain_field(name, value, flags, can_resolve) %}
+<p>{{ labels[name] | capitalize }}: {{ value or "not mentioned" }}</p>
+{% for flag in flags if flag.field == name %}{{ show_flag(flag, "Check", can_resolve) }}{% endfor %}
+{% endmacro %}
+
+{% block title %}{{ opportunity.company }}{% endblock %}
+{% from "links.html" import source_links %}
+{% block content %}
+<div class="hero">
+<div><h1>{{ opportunity.company }}: {{ opportunity.role }}</h1></div>
+<div class="actions"><a class="button" href="/opportunities/{{ opportunity.id }}/apply">Prepare application</a><a class="button quiet" href="#revise">Add a revised notice</a></div>
+</div>
+{% if links %}{{ source_links(links) }}{% endif %}
+{% if errors %}<p class="error">The revised notice was not saved. <a href="#revise">Fix the fields marked in the form</a>.</p>{% endif %}
+{% if not has_profile %}
+<p class="message"><a href="/profile">Add your profile</a> to see whether you are eligible.</p>
+{% endif %}
+
+<form method="post" action="/opportunities/{{ opportunity.id }}/stage" class="inline">
+  <label for="stage">Stage</label>
+  <select id="stage" name="stage">
+    {% for stage in stages %}<option{% if stage == opportunity.stage %} selected{% endif %}>{{ stage.value }}</option>
+    {% endfor %}
+  </select>
+  <button class="quiet">Change stage</button>
+</form>
+{% if stage_error %}<p class="error">{{ stage_error }}</p>{% endif %}
+<p class="hint"><br>
+  <a href="/opportunities/{{ opportunity.id }}/edit">Edit company or role</a> |
+  <a href="/opportunities/{{ opportunity.id }}/delete">Delete</a>
+</p>
+
+<h2>Notice versions</h2>
+{% for item in history %}
+<section class="version">
+  <h3>Version {{ item.notice.version }}{% if loop.first %} (latest){% endif %}</h3>
+  <p class="hint">Saved {{ item.notice.created_at.strftime("%Y-%m-%d %H:%M") }}.{% if item.notice.can_be_measured %} {{ "You checked every field." if item.notice.checked else "You have not ticked that you checked every field." }}{% endif %}
+  <a href="/opportunities/{{ opportunity.id }}/versions/{{ item.notice.version }}/correct">Correct a mistake in this version</a></p>
+  {{ show_plain_field("deadline", item.notice.deadline, item.notice.criteria.flags, loop.first) }}
+  {{ show_plain_field("pay", item.notice.pay, item.notice.criteria.flags, loop.first) }}
+  {% if item.newly_eligible %}<p class="message">This revision made you eligible.</p>{% endif %}
+  {{ show_eligibility(item.result) }}
+  {% set other_flags = item.notice.criteria.flags | rejectattr("field", "in", not_criteria) | list %}
+  {% if loop.first and other_flags %}
+  <p>Once you have checked a flag, resolve it here. If a value is wrong, correct this version.</p>
+  {% for flag in other_flags %}
+  {% set label = labels.get(flag.field, flag.field) %}
+  {{ show_flag(flag, label[0] | upper ~ label[1:], true) }}
+  {% endfor %}
+  {% endif %}
+  {% if item.notice.skills %}<p>Skills: {{ item.notice.skills | join(", ") }}</p>{% endif %}
+  {% if item.is_revision %}
+  <h4>What changed from version {{ item.notice.version - 1 }}</h4>
+  {% if item.fields %}
+  <ul>
+    {% for label, before, after in item.fields %}<li>{{ label }}: {{ before }} → {{ after }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>The criteria, deadline, pay and skills are the same.</p>
+  {% endif %}
+  {% if item.lines %}
+  <p>Text removed (-) and added (+):</p>
+  <pre>{{ item.lines | join("\n") }}</pre>
+  {% else %}
+  <p>The wording is the same.</p>
+  {% endif %}
+  {% endif %}
+  <h4>Original text</h4>
+  <pre>
+{{ item.notice.original_text }}</pre>
+</section>
+{% endfor %}
+
+<div class="split block">
+<header><h2 id="revise">Add a revised notice</h2><p>Paste the new text and check it. The older versions stay.</p></header>
+<div>
+<h3>Fill in from the new notice (optional)</h3>
+{{ extract_form("/opportunities/" ~ opportunity.id ~ "/versions/extract#revise", today, provider) }}
+<h3>Details</h3>
+{{ extraction_messages(notes, problem) }}
+<p>The fields below start with the latest values. Change what the new notice changed. The older versions are kept. To fix your own mistake, use the correct link beside that version instead.</p>
+<form method="post" action="/opportunities/{{ opportunity.id }}/versions">
+  {{ notice_fields(values, errors, notes) }}
+  <button>Save as version {{ history[0].notice.version + 1 }}</button>
+</form>
+</div>
+</div>
+{% endblock %}

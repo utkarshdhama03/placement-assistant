@@ -1,0 +1,89 @@
+{# Resolves a flag. Without a tick, the flag is saved and the result is unclear. #}
+{% macro tick(name, resolved) %}
+<label class="tick"><input type="checkbox" name="resolved" value="{{ name }}"{% if name in resolved %} checked{% endif %}> I have checked this</label>
+{% endmacro %}
+
+{# What extraction found for one field: its quote, and why to check it. #}
+{% macro show_note(note, name, resolved=[]) %}
+{% if note and note.quote %}<div class="hint">From the notice: “{{ note.quote }}”</div>{% endif %}
+{% if note and note.info %}<div class="hint">{{ note.info }}</div>{% endif %}
+{% if note and note.flag %}<div class="flag">Check: {{ note.flag }}</div>
+{% if not note.flag == "The app cannot check these, so the result will be unclear." %}{{ tick(name, resolved) }}{% endif %}{% endif %}
+{% endmacro %}
+
+{# One labelled input, with its hint, the typed value and any error message. #}
+{% macro field(name, label, values, errors, hint="", type="text", required=false, note=none, resolved=[]) %}
+<label for="{{ name }}">{{ label }}</label>
+{% if hint %}<div class="hint" id="{{ name }}-hint">{{ hint }}</div>{% endif %}
+<input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ values.get(name, '') }}"
+  {%- if hint %} aria-describedby="{{ name }}-hint"{% endif %}
+  {%- if errors.get(name) %} aria-invalid="true"{% endif %}
+  {%- if note and note.flag %} class="flagged"{% endif %}
+  {%- if required %} required{% endif %}>
+{{ show_note(note, name, resolved) }}
+{% if errors.get(name) %}<div class="error">{{ errors[name] }}</div>{% endif %}
+{% endmacro %}
+
+{# The notice fields, shared by the add form and the revise form. #}
+{% macro notice_fields(values, errors, notes) %}
+{% if notes.fields or notes.warnings %}<input type="hidden" name="notes" value="{{ notes.model_dump_json() }}">{% endif %}
+{% if notes.warnings %}
+{% for warning in notes.warnings %}<p class="flag">Check: {{ warning }}</p>{% endfor %}
+{{ tick("notice", notes.resolved) }}
+{% endif %}
+<label for="original_text">Original notice text</label>
+<textarea id="original_text" name="original_text" rows="8" required
+  {%- if errors.get("original_text") %} aria-invalid="true"{% endif %}>
+{{ values.get("original_text", "") }}</textarea>
+{% if errors.get("original_text") %}<div class="error">{{ errors["original_text"] }}</div>{% endif %}
+<p class="hint">Leave a field below blank if the notice does not mention it. Blank is not the same as 0.</p>
+{{ field("min_cgpa", "Minimum CGPA", values, errors, note=notes.fields.get("min_cgpa"), resolved=notes.resolved) }}
+{{ field("branches", "Branches allowed", values, errors, note=notes.fields.get("branches"), resolved=notes.resolved, hint="Separate with commas, such as CSE, IT. If every branch may apply, enter All branches.") }}
+{{ field("graduation_years", "Graduation years allowed", values, errors, note=notes.fields.get("graduation_years"), resolved=notes.resolved, hint="Separate with commas, such as 2027, 2028.") }}
+{{ field("max_active_backlogs", "Most active backlogs allowed", values, errors, note=notes.fields.get("max_active_backlogs"), resolved=notes.resolved, hint="Enter 0 if the notice says no active backlogs.") }}
+{{ field("min_class_10", "Minimum class 10 percentage", values, errors, note=notes.fields.get("min_class_10"), resolved=notes.resolved) }}
+{{ field("min_class_12", "Minimum class 12 percentage", values, errors, note=notes.fields.get("min_class_12"), resolved=notes.resolved) }}
+{% set other_note = notes.fields.get("other_requirements") %}
+<label for="other_requirements">Other requirements the app cannot check</label>
+<div class="hint" id="other_requirements-hint">One on each line, such as No gap year. Keep every line the notice states. The result is unclear until you tick the box below.</div>
+<textarea id="other_requirements" name="other_requirements" rows="3" aria-describedby="other_requirements-hint"
+  {%- if other_note and other_note.flag %} class="flagged"{% endif %}>
+{{ values.get("other_requirements", "") }}</textarea>
+{{ show_note(other_note, "other_requirements", notes.resolved) }}
+<label class="tick"><input type="checkbox" name="other_requirements_met" value="yes"{% if values.get("other_requirements_met") == "yes" %} checked{% endif %}> I meet all of these</label>
+{{ field("deadline", "Deadline", values, errors, note=notes.fields.get("deadline"), resolved=notes.resolved, type="date") }}
+{{ field("pay", "Pay", values, errors, note=notes.fields.get("pay"), resolved=notes.resolved) }}
+{{ field("skills", "Skills", values, errors, note=notes.fields.get("skills"), resolved=notes.resolved, hint="Separate with commas, such as Python, SQL.") }}
+{% endmacro %}
+
+{# Only for notices the model read. Ticked ones are used to measure accuracy. #}
+{% macro checked_box(checked) %}
+<label class="tick"><input type="checkbox" name="checked" value="yes"{% if checked %} checked{% endif %}> I checked every field against the notice</label>
+<div class="hint">Tick this only if each field says what the notice says, and is blank where the notice says nothing. Ticked notices are used to measure how accurate the model is.</div>
+{% endmacro %}
+
+{# Paste a notice or choose a PDF. Extraction fills in the form below it. #}
+{% macro extract_form(action, today, provider) %}
+<form method="post" action="{{ action }}" enctype="multipart/form-data" class="extract">
+  <label for="text">Paste the notice</label>
+  <textarea id="text" name="text" rows="5"></textarea>
+  <label for="pdf">Or choose a PDF</label>
+  <div class="hint" id="pdf-hint">Up to 5 MB and 20 pages. Scanned PDFs are not supported yet.</div>
+  <input id="pdf" name="pdf" type="file" accept="application/pdf,.pdf" aria-describedby="pdf-hint">
+  <label for="received">Date you received it</label>
+  <input id="received" name="received" type="date" value="{{ today }}" required>
+  <button>Read the notice</button>
+  {% if provider == "groq" %}
+  <p class="hint">The text is sent to Groq over the internet. Phone numbers are removed first. Email addresses are kept.</p>
+  {% else %}
+  <p class="hint">The text stays on this laptop. This can take a minute or more.</p>
+  {% endif %}
+  <p class="hint">This only fills in the form. Nothing is saved until you press Save.</p>
+</form>
+{% endmacro %}
+
+{# What to say above the form after extraction. #}
+{% macro extraction_messages(notes, problem) %}
+{% if problem %}<p class="error">{{ problem }}</p>{% endif %}
+{% if notes.result %}<p class="message">Filled in from the notice. Compare each value with its quote, then press Save. Nothing is saved yet. Tick a flag once you have checked it. Flags you leave unticked are saved, and the result stays unclear. Only deadline and pay flags do not affect it.</p>{% endif %}
+{% endmacro %}

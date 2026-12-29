@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "fields.html" import checked_box, extract_form, extraction_messages, field, notice_fields %}
+{% block title %}Add opportunity{% endblock %}
+{% block content %}
+<div class="split">
+<header><h1>Add opportunity</h1>
+<p class="lead">Paste a notice or choose a PDF, check what was read, then save it.</p></header>
+<div>
+<h2>Fill in from a notice (optional)</h2>
+{{ extract_form("/opportunities/extract", today, provider) }}
+<h2>Details</h2>
+{{ extraction_messages(notes, problem) }}
+{% if errors %}<p class="error">Not saved. Fix the fields marked below.</p>{% endif %}
+<form method="post" action="/opportunities/new">
+  {{ field("company", "Company", values, errors, note=notes.fields.get("company"), resolved=notes.resolved, required=true) }}
+  {{ field("role", "Role", values, errors, note=notes.fields.get("role"), resolved=notes.resolved, required=true) }}
+  {{ notice_fields(values, errors, notes) }}
+  {% if notes.result %}{{ checked_box(checked) }}{% endif %}
+  <button>Save opportunity</button>
+</form>
+</div>
+</div>
+{% endblock %}

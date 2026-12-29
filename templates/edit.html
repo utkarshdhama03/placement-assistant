@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "fields.html" import field %}
+{% block title %}Edit {{ opportunity.company }}{% endblock %}
+{% block content %}
+<div class="split">
+<header><h1>Edit company or role</h1>
+<p class="lead">This changes the name only. The notice stays as it is.</p></header>
+<div>
+{% if errors %}<p class="error">Not saved. Fix the fields marked below.</p>{% endif %}
+<form method="post" action="/opportunities/{{ opportunity.id }}/edit">
+  {{ field("company", "Company", values, errors, required=true) }}
+  {{ field("role", "Role", values, errors, required=true) }}
+  <button>Save changes</button>
+</form>
+<p><a href="/opportunities/{{ opportunity.id }}">Cancel</a></p>
+</div>
+</div>
+{% endblock %}

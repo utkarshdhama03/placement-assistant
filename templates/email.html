@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Email{% endblock %}
+{% block content %}
+<h1>{{ entry.role }} at {{ entry.company }}</h1>
+{% if entry.status == "sent" %}<p class="message" role="status">{% if entry.test %}A test was sent to your own address. The stage was not changed.{% else %}Sent to {{ entry.recipient }}.{% endif %}</p>
+{% elif entry.status == "held" %}<p class="message">Waiting. It goes after {{ entry.due_at.strftime("%H:%M") }}.</p>
+<form method="post" action="/sending/{{ entry.id }}/cancel"><button class="danger">Cancel</button></form>
+{% elif entry.status == "by_me" %}<p class="message">You applied for this yourself. This is the copy that was kept.</p>
+{% else %}<p class="error" role="alert">{{ entry.reason or "This was not finished." }}</p>{% endif %}
+{% if email %}
+<h2>Exact copy</h2>
+{% if entry.status != "by_me" %}<p>To: {{ email["To"] }}</p>{% endif %}
+<p>Subject: {{ email["Subject"] }}</p>
+<pre>{{ text }}</pre>
+{% for file in files %}<p>Attached: <a href="/sending/{{ entry.id }}/resume.pdf" target="_blank">{{ file }}</a></p>{% endfor %}
+{% endif %}
+<p>{% if entry.opportunity_id %}<a href="/opportunities/{{ entry.opportunity_id }}">The job</a> | {% endif %}<a href="/status#emails">All emails</a></p>
+{% endblock %}

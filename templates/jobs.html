@@ -1,0 +1,91 @@
+{# The found jobs, best first. Included by home.html. #}
+{% from "eligibility.html" import show_eligibility %}
+{% from "links.html" import source_links %}
+{% macro description(item) %}
+{% set text = item.pasted.read_text if item.pasted else ("" if item.job.partial else item.job.description) %}
+{% if text %}<details class="paste"><summary>Full description</summary><div class="text">{{ text }}</div></details>{% endif %}
+{% endmacro %}
+{% macro repeated(item) %}{% if item.times > 1 %}<p class="flag">Posted {{ item.times }} times in the last 14 days</p>{% endif %}{% endmacro %}
+{% if message %}<p class="error">{{ message }}</p>{% endif %}
+{% if searching %}
+<p class="message" role="status">Searching. This page refreshes by itself.</p>
+{% endif %}
+{% if last %}
+<p class="hint">Last search: {{ last.started_at.strftime("%Y-%m-%d %H:%M") }}{% if not last.finished_at and not searching %} (it was stopped before it finished){% endif %}. The app also searches once a day while it is running.</p>
+{% for result in last.results if result.problem %}<p class="{{ "hint" if result.skipped else "flag" }}">{{ result.problem }}</p>
+{% endfor %}
+{% for result in last.results if result.note %}<p class="hint">{{ result.note }}</p>
+{% endfor %}
+{% if last.results %}
+{% set others = last.results | sum(attribute="not_internships") %}
+{% if others %}<p class="hint">{{ others }} other jobs fit your roles and places but are not internships. To see them, untick Only internships in <a href="/search-settings#search">search settings</a>.</p>{% endif %}
+<details><summary>What each source returned</summary>
+<div class="scroll"><table>
+  <thead><tr><th>Source</th><th>Jobs read</th><th>Fit your search</th><th>Not internships</th></tr></thead>
+  <tbody>{% for r in last.results | sort(attribute="name") %}<tr><td>{{ r.name }}</td>{% if r.problem %}<td colspan="3">Not read</td>{% else %}<td>{{ r.read }}</td><td>{{ r.kept }}</td><td>{{ r.not_internships }}</td>{% endif %}</tr>
+  {% endfor %}</tbody>
+</table></div>
+</details>
+{% endif %}
+{% endif %}
+{% if not gmail_connected %}<p class="hint">Job alert emails are not connected. You can connect Gmail in <a href="/profile#alerts">your profile</a>.</p>{% endif %}
+{% if not has_profile %}<p class="message"><a href="/profile">Add your profile</a> to see whether you are eligible.</p>{% endif %}
+{% if not has_resume %}<p class="message"><a href="/profile#resume">Import your resume</a> to see which skills match.</p>{% endif %}
+{% if rows %}
+<p class="count">{{ total }} {{ "job" if total == 1 else "jobs" }}, best match first.{% if total > rows | length %} The best {{ rows | length }} are shown.{% endif %}</p>
+{% for points, item, result, matched, missing in rows %}
+{% set job = item.job %}
+<section class="job" id="job-{{ item.id }}">
+  <span class="num{% if loop.first %} on{% endif %}">{{ "%02d" | format(loop.index) }}</span>
+  <h2>{{ job.title }}</h2>
+  <div class="columns"><div>
+  <p>{{ job.company }}. {{ job.location or "Location not stated" }}{% if job.remote %} (remote){% endif %}.{% if job.internship %} Internship.{% endif %}</p>
+  <p class="hint">{% if job.posted %}{{ "In an alert, about" if job.source.startswith("gmail:") else "Posted" }} {{ job.posted }}. {% endif %}{% if job.deadline %}Deadline {{ job.deadline }}. {% endif %}Pay: {{ job.pay or "not stated" }}{% if job.duration %}. Duration: {{ job.duration }}{% endif %}</p>
+  {{ repeated(item) }}
+  {{ source_links(item.links) }}
+  </div><div>
+  {% if job.partial %}<p class="flag">Only part of the description is available here, so this can miss requirements and skills. Open the job to read all of it.</p>{% endif %}
+  {{ show_eligibility(result) }}
+  {% if has_resume %}
+  <p>Your skills that match: {{ matched | join(", ") or "none found" }}<br>
+  Missing from your resume: {{ missing | join(", ") or "none found" }}</p>
+  {% endif %}
+  </div></div>
+  <div class="inline">
+    <form method="post" action="/found/{{ item.id }}/prepare"><button>Prepare application</button></form>
+    <form method="post" action="/found/{{ item.id }}/save"><button class="quiet">Save</button></form>
+    <form method="post" action="/found/{{ item.id }}/dismiss"><button class="danger">Remove</button></form>
+  </div>
+  {{ description(item) }}
+</section>
+{% endfor %}
+{% elif last and last.finished_at %}
+<p>No {{ "suitable" if hidden else "new" }} jobs fit your search. You can widen it in <a href="/search-settings#search">search settings</a>.</p>
+{% elif not searching %}
+<p>Nothing found yet. Press Search now.</p>
+{% endif %}
+{% if hidden %}
+<section class="job">
+<h2>Not suitable for you</h2>
+<p>{{ hidden | length }} {{ "job is" if hidden | length == 1 else "jobs are" }} hidden. A job can have more than one reason.</p>
+<ul>{% for group, count in reasons %}<li>{{ group[0] | upper }}{{ group[1:] }}: {{ count }}</li>{% endfor %}</ul>
+<details>
+  <summary>Show {{ "it" if hidden | length == 1 else "them" }}</summary>
+  {% for points, item, why in hidden %}
+  <section class="job" id="job-{{ item.id }}">
+    <h3>{{ item.job.title }}</h3>
+    <p>{{ item.job.company }}. {{ item.job.location or "Location not stated" }}.</p>
+    <ul>{% for reason in why %}<li>{{ reason }}</li>{% endfor %}</ul>
+    {{ source_links(item.links) }}
+    <div class="inline">
+      <form method="post" action="/found/{{ item.id }}/save"><button class="quiet">Save anyway</button></form>
+      <form method="post" action="/found/{{ item.id }}/prepare"><button class="quiet">Prepare application</button></form>
+      <form method="post" action="/found/{{ item.id }}/dismiss"><button class="danger">Remove</button></form>
+    </div>
+    {{ repeated(item) }}
+    {{ description(item) }}
+  </section>
+  {% endfor %}
+</details>
+</section>
+{% endif %}

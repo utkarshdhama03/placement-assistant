@@ -1,0 +1,32 @@
+{# One part of the profile page. #}
+{% macro area(name, label, hint, rows) %}
+<label for="{{ name }}">{{ label }}</label>
+<div class="hint" id="{{ name }}-hint">{{ hint }}</div>
+<textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}" aria-describedby="{{ name }}-hint">
+{{ values[name] }}</textarea>
+{% endmacro %}
+{% if saved == "resume" %}<p class="message">Resume saved.</p>{% endif %}
+{% if problem %}<p class="error">{{ problem }}</p>{% endif %}
+<form method="post" action="/resume/import#resume">
+  <p>{% if file_exists %}Your resume PDF is in the project folder.{% else %}Put your resume in the project folder, named resume.pdf.{% endif %} It is read on this laptop and not sent anywhere.</p>
+  <button>{{ "Import resume.pdf again" if has_resume else "Import resume.pdf" }}</button>
+</form>
+{% if imported %}
+<p class="message">Copied from resume.pdf. Compare it with your resume, correct any mistakes, then press Save. Nothing is saved yet.</p>
+{% if left_out %}
+<p class="flag">These lines were left out because they fit none of the sections below. Copy a line down if it belongs there.</p>
+<pre>{{ left_out | join("\n") }}</pre>
+{% endif %}
+{% endif %}
+{% if suggested %}<p class="message">Your name and contact details were copied from the PDF. They are not saved yet. Check them, then press Save resume.</p>{% endif %}
+<form method="post" action="/resume#resume" data-part="Resume"{% if imported or suggested %} data-changed{% endif %}>
+  <label for="name">Name</label>
+  <input id="name" name="name" type="text" value="{{ values.name }}">
+  {{ area("contact", "Contact details", "One on each line: phone, email, LinkedIn, GitHub. They go on the resumes and emails you prepare, and never to an AI model.", 4) }}
+  {{ area("summary", "Summary", "Leave blank if your resume has none.", 4) }}
+  {{ area("education", "Education", "One item on each line.", 5) }}
+  {{ area("skills", "Skills", "Separate with commas. These are compared with each job.", 4) }}
+  {{ area("projects", "Projects", "One item on each line.", 10) }}
+  {{ area("certifications", "Certifications", "One item on each line.", 4) }}
+  <button>Save resume</button>
+</form>

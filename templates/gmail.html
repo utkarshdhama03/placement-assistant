@@ -1,0 +1,12 @@
+{# One part of the profile page. #}
+<h2>Job alert emails from Gmail</h2>
+<p>The app reads only emails from LinkedIn job alerts, Internshala job alerts and Naukri. It cannot send, change or delete email. It keeps only the jobs, on this laptop.</p>
+{% if client_problem %}<p class="error">{{ client_problem }}</p>{% endif %}
+{% if gmail_connected %}
+<p class="message">Gmail is connected. Alerts are read at each search.</p>
+<form method="post" action="/gmail/disconnect"><p class="hint">This also ends the permission to send, because Google cancels both together.</p><button class="danger">Disconnect Gmail</button></form>
+{% elif has_client %}
+<form method="post" action="/gmail/connect"><button>Connect Gmail</button></form>
+{% else %}
+<p>Not connected. Put the client_secret file from Google in the project folder, then reload this page.</p>
+{% endif %}
